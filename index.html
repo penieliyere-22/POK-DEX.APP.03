@@ -1,0 +1,2890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Pokédex Lab — Telemetry & Academy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0B0E17;
+      --bg-surface: #131826;
+      --bg-surface-2: #1A2134;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-bright: rgba(255, 255, 255, 0.16);
+      --accent-cyan: #00E5FF;
+      --action-green: #58CC02;
+      --action-green-lip: #46A302;
+      --error-coral: #FF4B4B;
+      --error-coral-lip: #D33131;
+      --streak-gold: #FF9600;
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --type-primary: #FF6B35;
+      --type-rim: #FFD166;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100dvh;
+      overflow-y: auto;
+      overflow-x: clip;
+      touch-action: pan-y;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(0, 229, 255, 0.05) 0%, transparent 42%),
+        radial-gradient(circle at 85% 90%, rgba(88, 204, 2, 0.04) 0%, transparent 45%);
+      padding-bottom: 48px;
+    }
+
+    /* Tactile 3D Pressable Buttons */
+    .btn-3d {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 20px;
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 0.92rem;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      position: relative;
+      transform: translateY(0);
+    }
+
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+
+    .btn-3d:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-green {
+      background: var(--action-green);
+      color: #081202;
+      box-shadow: 0 4px 0 var(--action-green-lip);
+    }
+    .btn-green:active:not(:disabled) {
+      box-shadow: 0 1px 0 var(--action-green-lip);
+    }
+
+    .btn-cyan {
+      background: var(--accent-cyan);
+      color: #04151D;
+      box-shadow: 0 4px 0 #009FB3;
+    }
+    .btn-cyan:active:not(:disabled) {
+      box-shadow: 0 1px 0 #009FB3;
+    }
+
+    .btn-coral {
+      background: var(--error-coral);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 var(--error-coral-lip);
+    }
+    .btn-coral:active:not(:disabled) {
+      box-shadow: 0 1px 0 var(--error-coral-lip);
+    }
+
+    .btn-slate {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border: 1px solid var(--border-bright);
+      box-shadow: 0 4px 0 #0A0E18;
+    }
+    .btn-slate:active:not(:disabled) {
+      box-shadow: 0 1px 0 #0A0E18;
+    }
+
+    /* Top Persistent Navigation Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 14, 23, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.08rem;
+      letter-spacing: 0.08em;
+      background: linear-gradient(90deg, #FFFFFF 0%, var(--accent-cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .nav-tab {
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .nav-tab.active {
+      background: var(--accent-cyan);
+      color: #05131A;
+      box-shadow: 0 2px 12px rgba(0, 229, 255, 0.35);
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+
+    .hud-streak {
+      color: var(--streak-gold);
+    }
+
+    .hud-xp {
+      color: var(--accent-cyan);
+    }
+
+    .mute-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, border-color 0.2s ease;
+    }
+
+    .mute-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Main Container */
+    .app-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: panelFade 0.22s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* SCANNER TAB */
+    .search-bar-wrap {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .search-input-box {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 48px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-md);
+      padding: 0 16px;
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.16);
+    }
+
+    .quick-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 18px;
+      scrollbar-width: none;
+      touch-action: pan-x pan-y;
+    }
+
+    .quick-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quick-pill {
+      flex: 0 0 auto;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .quick-pill:hover, .quick-pill.active {
+      border-color: var(--accent-cyan);
+      color: var(--text-primary);
+      background: rgba(0, 229, 255, 0.1);
+    }
+
+    .status-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 75, 75, 0.14);
+      border: 1px solid rgba(255, 75, 75, 0.4);
+      color: #FCA5A5;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .status-banner.visible {
+      display: flex;
+    }
+
+    /* 12-Column Responsive Bento Layout */
+    .scanner-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .hero-col {
+      grid-column: span 5;
+    }
+
+    .telemetry-col {
+      grid-column: span 7;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (max-width: 920px) {
+      .hero-col, .telemetry-col {
+        grid-column: span 12;
+      }
+    }
+
+    /* Chamfered Cut-Corner Hero Card */
+    .hero-card {
+      position: relative;
+      height: 100%;
+      min-height: 490px;
+      background: var(--bg-surface);
+      clip-path: polygon(
+        22px 0%,
+        calc(100% - 22px) 0%,
+        100% 22px,
+        100% calc(100% - 22px),
+        calc(100% - 22px) 100%,
+        22px 100%,
+        0% calc(100% - 22px),
+        0% 22px
+      );
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+      user-select: none;
+      touch-action: pan-y;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 44%, var(--ambient-rgb, rgba(255, 107, 53, 0.24)) 0%, rgba(19, 24, 38, 0.05) 64%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero-top {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dex-number {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.06em;
+      color: var(--type-primary);
+      text-shadow: 0 0 18px rgba(0, 0, 0, 0.6);
+    }
+
+    .hero-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-pill-btn {
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(11, 14, 23, 0.72);
+      border: 1px solid var(--border-bright);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 0.76rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.08s ease, border-color 0.2s ease;
+    }
+
+    .mini-pill-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* 3-Layer Aura Stage */
+    .stage-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 290px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+      touch-action: pan-y;
+    }
+
+    .aura-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    #canvas-back { z-index: 1; }
+    #canvas-silhouette { z-index: 2; }
+    #canvas-front { z-index: 4; mix-blend-mode: screen; }
+
+    .ground-shadow {
+      position: absolute;
+      bottom: 22px;
+      width: 148px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 74%);
+      z-index: 2;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .artwork-slot {
+      position: relative;
+      z-index: 3;
+      width: 224px;
+      height: 224px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        opacity 0.22s ease,
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .artwork-slot.switching-out {
+      opacity: 0;
+      transform: scale(0.96) translateY(4px);
+    }
+
+    .hero-card.surging .artwork-slot {
+      transform: translateY(-8px) scale(1.035);
+    }
+
+    .hero-card.surging .ground-shadow {
+      transform: scale(0.84);
+      opacity: 0.45;
+    }
+
+    .pokemon-artwork {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+    }
+
+    .hero-footer {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .species-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .species-name {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.45rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .type-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .type-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #080B12;
+    }
+
+    .flavor-box {
+      background: rgba(11, 14, 23, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 62px;
+    }
+
+    /* Telemetry Right Column Bento */
+    .bento-top-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .bento-top-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bento-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 1.25rem;
+      color: var(--text-primary);
+    }
+
+    .metric-sub {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .stats-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stats-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stats-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.02rem;
+      letter-spacing: 0.05em;
+    }
+
+    .stats-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .bst-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      color: var(--accent-cyan);
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .stat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: 74px 44px 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-name {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .stat-num {
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-align: right;
+      color: var(--text-primary);
+    }
+
+    .stat-track {
+      height: 11px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--type-primary), var(--accent-cyan));
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* TAB 2: LEARN (TRAINER ACADEMY) */
+    .learn-shell {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .learn-controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .segmented-group {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--bg-surface-2);
+      color: var(--accent-cyan);
+      box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.35);
+    }
+
+    .lesson-hud {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+
+    .hud-top-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .hearts-box {
+      display: flex;
+      gap: 4px;
+      font-size: 1.05rem;
+    }
+
+    .heart-lost {
+      filter: grayscale(1);
+      opacity: 0.3;
+      transform: scale(0.88);
+    }
+
+    .step-bars {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .step-seg {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .step-seg.done {
+      background: var(--action-green);
+      box-shadow: 0 0 10px rgba(88, 204, 2, 0.45);
+    }
+
+    .step-seg.current {
+      background: var(--accent-cyan);
+    }
+
+    .quiz-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    .quiz-prompt-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    .hint-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      color: var(--accent-cyan);
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .hint-pill.boss {
+      background: rgba(255, 75, 75, 0.14);
+      border-color: rgba(255, 75, 75, 0.45);
+      color: #FCA5A5;
+    }
+
+    .quiz-sprite-stage {
+      width: 210px;
+      height: 210px;
+      margin: 6px auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 229, 255, 0.09) 0%, transparent 70%);
+    }
+
+    .quiz-sprite {
+      width: 192px;
+      height: 192px;
+      object-fit: contain;
+      transition: filter 0.45s ease, transform 0.35s ease, opacity 0.25s ease;
+    }
+
+    .quiz-sprite.silhouette-rim {
+      filter: brightness(0) invert(0.05) drop-shadow(0 0 8px rgba(0, 229, 255, 0.85));
+    }
+
+    .quiz-sprite.silhouette-pure {
+      filter: brightness(0);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .option-btn {
+      min-height: 54px;
+      padding: 12px 16px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-md);
+      box-shadow: 0 4px 0 #090D16;
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #090D16;
+    }
+
+    .option-btn.selected-correct {
+      background: rgba(88, 204, 2, 0.22);
+      border-color: var(--action-green);
+      color: #BEF264;
+    }
+
+    .option-btn.selected-wrong {
+      background: rgba(255, 75, 75, 0.22);
+      border-color: var(--error-coral);
+      color: #FCA5A5;
+    }
+
+    .type-answer-box {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .type-answer-input {
+      flex: 1;
+      min-width: 200px;
+      height: 50px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-md);
+      padding: 0 16px;
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .type-answer-input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    /* Lesson Complete / Out of Hearts Summary */
+    .summary-card {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-lg);
+      padding: 32px 24px;
+      text-align: center;
+    }
+
+    .summary-card.active {
+      display: block;
+    }
+
+    .summary-trophy {
+      font-size: 3.2rem;
+      margin-bottom: 10px;
+    }
+
+    .summary-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.45rem;
+      margin-bottom: 8px;
+    }
+
+    .summary-desc {
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      margin-bottom: 22px;
+    }
+
+    .summary-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .sum-box {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+    }
+
+    .sum-box-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .sum-box-val {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.15rem;
+      margin-top: 4px;
+      color: var(--accent-cyan);
+    }
+
+    /* Slide-Up Bottom Validation Drawer */
+    .validation-drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      transform: translateY(110%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 18px 16px 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .validation-drawer.open {
+      transform: translateY(0);
+    }
+
+    .validation-drawer.correct {
+      background: #102612;
+      border-top-color: rgba(88, 204, 2, 0.5);
+    }
+
+    .validation-drawer.wrong {
+      background: #2A1215;
+      border-top-color: rgba(255, 75, 75, 0.5);
+    }
+
+    .drawer-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .drawer-msg-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .drawer-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.2rem;
+    }
+
+    .validation-drawer.correct .drawer-icon {
+      background: var(--action-green);
+      color: #071302;
+    }
+
+    .validation-drawer.wrong .drawer-icon {
+      background: var(--error-coral);
+      color: #FFFFFF;
+    }
+
+    .drawer-heading {
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+
+    .validation-drawer.correct .drawer-heading {
+      color: #BEF264;
+    }
+
+    .validation-drawer.wrong .drawer-heading {
+      color: #FCA5A5;
+    }
+
+    .drawer-sub {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 80;
+    }
+
+    /* TAB 3: LEADERBOARD */
+    .leaderboard-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .profile-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .profile-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1rem;
+      letter-spacing: 0.05em;
+    }
+
+    .profile-xp-summary {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .profile-form {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .starter-picker {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .starter-opt {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--bg-canvas);
+      border: 2px solid var(--border-subtle);
+      padding: 4px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.1s ease;
+    }
+
+    .starter-opt.selected {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 229, 255, 0.12);
+    }
+
+    .starter-opt img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .league-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .podium-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 580px) {
+      .podium-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .podium-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 14px;
+      text-align: center;
+      position: relative;
+    }
+
+    .podium-card.rank-1 {
+      border-color: rgba(255, 215, 0, 0.5);
+      background: linear-gradient(180deg, rgba(255, 215, 0, 0.1) 0%, var(--bg-surface) 100%);
+    }
+
+    .podium-card.rank-2 {
+      border-color: rgba(203, 213, 225, 0.45);
+    }
+
+    .podium-card.rank-3 {
+      border-color: rgba(217, 119, 6, 0.45);
+    }
+
+    .podium-medal {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+    }
+
+    .rank-1 .podium-medal { color: #FFD700; }
+    .rank-2 .podium-medal { color: #E2E8F0; }
+    .rank-3 .podium-medal { color: #F59E0B; }
+
+    .podium-avatar {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 8px;
+      object-fit: contain;
+    }
+
+    .podium-name {
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin-bottom: 4px;
+    }
+
+    .podium-xp {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--accent-cyan);
+    }
+
+    .rank-list {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      gap: 12px;
+    }
+
+    .rank-row:last-child {
+      border-bottom: none;
+    }
+
+    .rank-row.is-user {
+      background: rgba(0, 229, 255, 0.1);
+      box-shadow: inset 3px 0 0 var(--accent-cyan);
+    }
+
+    .rank-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .rank-pos {
+      width: 28px;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .rank-row.is-user .rank-pos {
+      color: var(--accent-cyan);
+    }
+
+    .rank-avatar {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+    }
+
+    .rank-trainer {
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .rank-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Persistent Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="14" stroke="#00E5FF" stroke-width="2.5" />
+          <path d="M2 16H11M21 16H30" stroke="#00E5FF" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="16" cy="16" r="4.5" stroke="#58CC02" stroke-width="2.5" />
+          <circle cx="16" cy="16" r="1.5" fill="#00E5FF" />
+        </svg>
+        <span class="brand-title">POKÉDEX LAB</span>
+      </div>
+
+      <nav class="nav-pills" aria-label="Main Navigation">
+        <button class="nav-tab active" data-tab="scanner">Scanner</button>
+        <button class="nav-tab" data-tab="learn">Learn</button>
+        <button class="nav-tab" data-tab="leaderboard">Leaderboard</button>
+      </nav>
+
+      <div class="hud-stats">
+        <div class="hud-badge hud-streak" title="Daily Streak">🔥 <span id="hud-streak-val">1</span></div>
+        <div class="hud-badge hud-xp" title="Total XP">⚡ <span id="hud-xp-val">0</span> XP</div>
+        <button class="mute-btn" id="mute-toggle" aria-label="Toggle Sound" title="Toggle Audio">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <!-- TAB 1: SCANNER -->
+    <section id="tab-scanner" class="tab-panel active">
+      <div class="search-bar-wrap">
+        <div class="search-input-box">
+          <input
+            type="text"
+            id="scan-input"
+            class="search-input"
+            placeholder="Search Pokémon name or #1–1025..."
+            autocomplete="off"
+          />
+        </div>
+        <button id="scan-btn" class="btn-3d btn-green">SCAN</button>
+        <button id="random-btn" class="btn-3d btn-slate">🎲 RANDOM</button>
+      </div>
+
+      <div class="quick-strip" id="quick-strip">
+        <button class="quick-pill active" data-query="charizard">Charizard</button>
+        <button class="quick-pill" data-query="pikachu">Pikachu</button>
+        <button class="quick-pill" data-query="greninja">Greninja</button>
+        <button class="quick-pill" data-query="lucario">Lucario</button>
+        <button class="quick-pill" data-query="gengar">Gengar</button>
+        <button class="quick-pill" data-query="rayquaza">Rayquaza</button>
+        <button class="quick-pill" data-query="umbreon">Umbreon</button>
+        <button class="quick-pill" data-query="mewtwo">Mewtwo</button>
+      </div>
+
+      <div id="scanner-error" class="status-banner" role="alert">
+        <span id="scanner-error-text">Species not found in National Pokédex.</span>
+        <button id="dismiss-error" class="mini-pill-btn">Dismiss</button>
+      </div>
+
+      <div class="scanner-grid">
+        <!-- Left 5 Cols: Hero Card -->
+        <div class="hero-col">
+          <div class="hero-card" id="hero-card">
+            <div class="hero-top">
+              <span class="dex-number" id="dex-id">#0006</span>
+              <div class="hero-controls">
+                <button class="mini-pill-btn" id="aura-mode-btn">AURA: FLOW</button>
+                <button class="mini-pill-btn" id="cry-btn">🔊 CRY</button>
+              </div>
+            </div>
+
+            <div class="stage-wrap" id="aura-stage">
+              <canvas id="canvas-back" class="aura-canvas"></canvas>
+              <canvas id="canvas-silhouette" class="aura-canvas"></canvas>
+              <div class="ground-shadow"></div>
+              <div class="artwork-slot" id="artwork-slot">
+                <img id="hero-artwork" class="pokemon-artwork" alt="Pokémon Artwork" crossorigin="anonymous" />
+              </div>
+              <canvas id="canvas-front" class="aura-canvas"></canvas>
+            </div>
+
+            <div class="hero-footer">
+              <div class="species-row">
+                <h1 class="species-name" id="species-name">CHARIZARD</h1>
+                <div class="type-pills" id="type-pills"></div>
+              </div>
+              <p class="flavor-box" id="flavor-text">
+                It spits fire that is hot enough to melt boulders. It may cause forest fires by blowing flames.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 7 Cols: Analytical Bento Grid -->
+        <div class="telemetry-col">
+          <div class="bento-top-row">
+            <div class="bento-card">
+              <div class="metric-label">HEIGHT</div>
+              <div class="metric-value" id="metric-height">1.7 m</div>
+              <div class="metric-sub">Metric Scale</div>
+            </div>
+            <div class="bento-card">
+              <div class="metric-label">WEIGHT</div>
+              <div class="metric-value" id="metric-weight">90.5 kg</div>
+              <div class="metric-sub">Mass Telemetry</div>
+            </div>
+            <div class="bento-card">
+              <div class="metric-label">ABILITY</div>
+              <div class="metric-value" id="metric-ability">Blaze</div>
+              <div class="metric-sub">Primary Trait</div>
+            </div>
+          </div>
+
+          <div class="bento-card stats-card">
+            <div class="stats-header">
+              <div>
+                <div class="stats-title">BASE STATS</div>
+                <div class="stats-subtitle">Combat telemetry scaled to 255 max</div>
+              </div>
+              <div class="bst-pill" id="bst-badge">BST 534</div>
+            </div>
+
+            <div class="stat-list" id="stat-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LEARN (TRAINER ACADEMY) -->
+    <section id="tab-learn" class="tab-panel">
+      <div class="learn-shell">
+        <div class="learn-controls-bar">
+          <div class="segmented-group" id="curriculum-toggle">
+            <button class="seg-btn active" data-curr="guided">Guided (Gen 1–151) +10 XP</button>
+            <button class="seg-btn" data-curr="national">National (1,025) +20 XP</button>
+          </div>
+
+          <div class="segmented-group" id="input-mode-toggle">
+            <button class="seg-btn active" data-mode="choice">Multiple Choice</button>
+            <button class="seg-btn" data-mode="type">Type the Name</button>
+          </div>
+        </div>
+
+        <div id="quiz-active-view">
+          <div class="lesson-hud">
+            <div class="hud-top-line">
+              <span id="question-counter">Question 1 of 5 • Stage 1 Recon</span>
+              <div class="hearts-box" id="hearts-box" aria-label="Remaining Hearts">
+                <span>❤️</span><span>❤️</span><span>❤️</span>
+              </div>
+            </div>
+            <div class="step-bars" id="step-bars">
+              <div class="step-seg current"></div>
+              <div class="step-seg"></div>
+              <div class="step-seg"></div>
+              <div class="step-seg"></div>
+              <div class="step-seg"></div>
+            </div>
+          </div>
+
+          <div class="quiz-card">
+            <h2 class="quiz-prompt-title">WHO'S THAT POKÉMON?</h2>
+            <div id="quiz-hint-wrap"></div>
+
+            <div class="quiz-sprite-stage">
+              <img id="quiz-sprite" class="quiz-sprite" alt="Mystery Pokémon" crossorigin="anonymous" />
+            </div>
+
+            <div id="choice-container" class="options-grid"></div>
+
+            <div id="type-container" class="type-answer-box" style="display: none;">
+              <input
+                type="text"
+                id="type-answer-input"
+                class="type-answer-input"
+                placeholder="Enter Pokémon name..."
+                autocomplete="off"
+              />
+              <button id="check-type-btn" class="btn-3d btn-green">CHECK</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="quiz-summary-view" class="summary-card">
+          <div class="summary-trophy" id="summary-icon">🏆</div>
+          <h2 class="summary-title" id="summary-title">LESSON COMPLETE!</h2>
+          <p class="summary-desc" id="summary-desc">
+            Outstanding field identification work, Trainer. Your telemetry logs have been updated.
+          </p>
+          <div class="summary-metrics">
+            <div class="sum-box">
+              <div class="sum-box-label">ACCURACY</div>
+              <div class="sum-box-val" id="sum-accuracy">5/5</div>
+            </div>
+            <div class="sum-box">
+              <div class="sum-box-label">XP EARNED</div>
+              <div class="sum-box-val" id="sum-xp">+50 XP</div>
+            </div>
+            <div class="sum-box">
+              <div class="sum-box-label">STREAK</div>
+              <div class="sum-box-val" id="sum-streak">🔥 1</div>
+            </div>
+          </div>
+          <button id="restart-lesson-btn" class="btn-3d btn-cyan">START NEW LESSON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LEADERBOARD -->
+    <section id="tab-leaderboard" class="tab-panel">
+      <div class="leaderboard-shell">
+        <div class="profile-card">
+          <div class="profile-header">
+            <h2 class="profile-title">ACTIVE TRAINER LICENSE</h2>
+            <div class="profile-xp-summary" id="profile-xp-summary">Weekly: 0 XP • All-Time: 0 XP</div>
+          </div>
+          <div class="profile-form">
+            <input
+              type="text"
+              id="trainer-name-input"
+              class="search-input"
+              style="max-width: 240px;"
+              maxlength="18"
+              placeholder="Trainer Name"
+            />
+            <div class="starter-picker" id="starter-picker">
+              <!-- Starter icons rendered via JS -->
+            </div>
+            <button id="save-profile-btn" class="btn-3d btn-cyan">SAVE</button>
+          </div>
+        </div>
+
+        <div class="league-header">
+          <div>
+            <h2 class="stats-title">GLOBAL LEAGUE STANDINGS</h2>
+            <p class="stats-subtitle">Weekly cycle auto-resets every Monday</p>
+          </div>
+          <div class="segmented-group" id="timeframe-toggle">
+            <button class="seg-btn active" data-period="weekly">Weekly XP</button>
+            <button class="seg-btn" data-period="overall">Overall All-Time XP</button>
+          </div>
+        </div>
+
+        <div class="podium-grid" id="podium-grid"></div>
+        <div class="rank-list" id="rank-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Up Validation Drawer -->
+  <div id="validation-drawer" class="validation-drawer" aria-live="polite">
+    <div class="drawer-inner">
+      <div class="drawer-msg-wrap">
+        <div class="drawer-icon" id="drawer-icon">✓</div>
+        <div>
+          <div class="drawer-heading" id="drawer-heading">Correct!</div>
+          <div class="drawer-sub" id="drawer-sub">+10 XP added to Trainer License</div>
+        </div>
+      </div>
+      <button id="drawer-continue-btn" class="btn-3d btn-green">CONTINUE</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       CLOUD-READY LEADERBOARD ADAPTER (FIREBASE PLACEHOLDER)
+       ========================================================================= */
+    /*
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "your-pokedex-lab.firebaseapp.com",
+      projectId: "your-pokedex-lab",
+      storageBucket: "your-pokedex-lab.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:abcdef123456"
+    };
+    */
+
+    const STARTER_AVATARS = [
+      { id: 6, name: "Charizard" },
+      { id: 25, name: "Pikachu" },
+      { id: 658, name: "Greninja" },
+      { id: 448, name: "Lucario" },
+      { id: 94, name: "Gengar" },
+      { id: 197, name: "Umbreon" }
+    ];
+
+    const RIVAL_TRAINERS = [
+      { id: "r1", name: "Cynthia", avatarId: 445, streak: 14, weeklyBase: 340, overallBase: 2890 },
+      { id: "r2", name: "Red", avatarId: 6, streak: 21, weeklyBase: 290, overallBase: 3420 },
+      { id: "r3", name: "Leon", avatarId: 6, streak: 9, weeklyBase: 220, overallBase: 1950 },
+      { id: "r4", name: "N", avatarId: 644, streak: 7, weeklyBase: 170, overallBase: 1640 },
+      { id: "r5", name: "Dawn", avatarId: 393, streak: 5, weeklyBase: 120, overallBase: 1120 },
+      { id: "r6", name: "Steven", avatarId: 376, streak: 11, weeklyBase: 90, overallBase: 2310 }
+    ];
+
+    function getCurrentWeekKey() {
+      const now = new Date();
+      const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `${d.getUTCFullYear()}-W${weekNo}`;
+    }
+
+    const LeaderboardService = {
+      STORAGE_KEY: "pokedex_lab_profile_v1",
+
+      loadProfile() {
+        const weekKey = getCurrentWeekKey();
+        const fallback = {
+          name: "Trainer Ash",
+          avatarId: 6,
+          streak: 1,
+          lastActiveDate: new Date().toDateString(),
+          weeklyXp: 0,
+          overallXp: 0,
+          weekKey
+        };
+
+        try {
+          const raw = localStorage.getItem(this.STORAGE_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (parsed.weekKey !== weekKey) {
+            parsed.weeklyXp = 0;
+            parsed.weekKey = weekKey;
+          }
+          return { ...fallback, ...parsed };
+        } catch {
+          return fallback;
+        }
+      },
+
+      saveProfile(profile) {
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(profile));
+      },
+
+      addXp(amount) {
+        const profile = this.loadProfile();
+        const today = new Date().toDateString();
+        if (profile.lastActiveDate !== today) {
+          profile.streak += 1;
+          profile.lastActiveDate = today;
+        }
+        profile.weeklyXp += amount;
+        profile.overallXp += amount;
+        this.saveProfile(profile);
+        return profile;
+      },
+
+      getStandings(period = "weekly") {
+        const user = this.loadProfile();
+        const entries = RIVAL_TRAINERS.map((r) => ({
+          id: r.id,
+          name: r.name,
+          avatarId: r.avatarId,
+          streak: r.streak,
+          xp: period === "weekly" ? r.weeklyBase : r.overallBase,
+          isUser: false
+        }));
+
+        entries.push({
+          id: "current-user",
+          name: user.name || "Trainer Ash",
+          avatarId: user.avatarId || 6,
+          streak: user.streak || 1,
+          xp: period === "weekly" ? user.weeklyXp : user.overallXp,
+          isUser: true
+        });
+
+        return entries.sort((a, b) => b.xp - a.xp);
+      }
+    };
+
+    /* =========================================================================
+       GENTLE SYNTHESIZED WEB AUDIO ENGINE (1300Hz LPF + 0.15 MASTER GAIN)
+       ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = localStorage.getItem("pokedex_lab_muted") === "true";
+        this.masterGain = null;
+        this.filter = null;
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === "suspended") this.ctx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+        this.filter = this.ctx.createBiquadFilter();
+        this.filter.type = "lowpass";
+        this.filter.frequency.value = 1300;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : 0.15;
+
+        this.filter.connect(this.masterGain);
+        this.masterGain.connect(this.ctx.destination);
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        localStorage.setItem("pokedex_lab_muted", String(this.muted));
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.15, this.ctx.currentTime, 0.02);
+        }
+        return this.muted;
+      }
+
+      playTone({ freq, endFreq = null, type = "sine", duration = 0.08, delay = 0, peak = 0.8 }) {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const env = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) {
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        }
+
+        // Smooth 12ms attack envelope
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peak, now + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(env);
+        env.connect(this.filter);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      playTap() {
+        this.playTone({ freq: 600, type: "sine", duration: 0.04, peak: 0.55 });
+      }
+
+      playShimmer() {
+        // E5 (659.25 Hz) + B5 (987.77 Hz) crystalline harmonic overtones at 0.05 peak
+        this.playTone({ freq: 659.25, type: "sine", duration: 0.42, peak: 0.32 });
+        this.playTone({ freq: 987.77, type: "sine", duration: 0.48, delay: 0.03, peak: 0.24 });
+      }
+
+      playCorrect() {
+        // Ascending C5 -> E5 -> G5
+        this.playTone({ freq: 523.25, type: "sine", duration: 0.11, delay: 0, peak: 0.7 });
+        this.playTone({ freq: 659.25, type: "sine", duration: 0.12, delay: 0.08, peak: 0.75 });
+        this.playTone({ freq: 783.99, type: "sine", duration: 0.22, delay: 0.16, peak: 0.85 });
+      }
+
+      playWrong() {
+        // Gentle woody triangle thud 180Hz -> 130Hz
+        this.playTone({ freq: 180, endFreq: 130, type: "triangle", duration: 0.22, peak: 0.85 });
+      }
+
+      playFanfare() {
+        // 4-note victory chord C5 - E5 - G5 - C6
+        this.playTone({ freq: 523.25, type: "sine", duration: 0.14, delay: 0, peak: 0.65 });
+        this.playTone({ freq: 659.25, type: "sine", duration: 0.14, delay: 0.1, peak: 0.7 });
+        this.playTone({ freq: 783.99, type: "sine", duration: 0.16, delay: 0.2, peak: 0.75 });
+        this.playTone({ freq: 1046.5, type: "sine", duration: 0.38, delay: 0.3, peak: 0.85 });
+      }
+
+      playCry(id) {
+        if (this.muted) return;
+        const audio = new Audio(`https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${id}.ogg`);
+        audio.volume = 0.14;
+        audio.play().catch(() => {});
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* =========================================================================
+       ELEMENTAL PROFILES & POKÉAPI v2 CACHING LAYER
+       ========================================================================= */
+    const ELEMENTAL_PROFILES = {
+      fire:     { primary: "#FF6B35", rim: "#FFD166", physics: "flame" },
+      water:    { primary: "#00B4D8", rim: "#90E0EF", physics: "ripple" },
+      grass:    { primary: "#58CC02", rim: "#BEF264", physics: "organic" },
+      electric: { primary: "#FFD166", rim: "#FEF9C3", physics: "arc" },
+      psychic:  { primary: "#F72585", rim: "#F9A8D4", physics: "ripple" },
+      ghost:    { primary: "#9B5DE5", rim: "#E9D5FF", physics: "tendril" },
+      poison:   { primary: "#C084FC", rim: "#F3E8FF", physics: "tendril" },
+      dragon:   { primary: "#4361EE", rim: "#00E5FF", physics: "flame" },
+      ice:      { primary: "#90E0EF", rim: "#E0F2FE", physics: "organic" },
+      fighting: { primary: "#E63946", rim: "#FCA5A5", physics: "organic" },
+      dark:     { primary: "#A78BFA", rim: "#DDD6FE", physics: "tendril" },
+      steel:    { primary: "#94A3B8", rim: "#E2E8F0", physics: "organic" },
+      fairy:    { primary: "#F472B6", rim: "#FBCFE8", physics: "ripple" },
+      ground:   { primary: "#E09F3E", rim: "#FDE68A", physics: "organic" },
+      rock:     { primary: "#B5838D", rim: "#FBCFE8", physics: "organic" },
+      bug:      { primary: "#8AC926", rim: "#D9F99D", physics: "organic" },
+      flying:   { primary: "#72EFDD", rim: "#CCFBF1", physics: "ripple" },
+      normal:   { primary: "#A8DADC", rim: "#E0FBFC", physics: "organic" }
+    };
+
+    const pokemonCache = new Map();
+    const contourCache = new Map();
+
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      const num = parseInt(clean, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function cleanSpeciesName(rawName) {
+      return rawName
+        .replace(/-(altered|shield|incarnate|ordinary|land|standard|red-striped|midday|solo|disguised|amped|ice|full-belly|single-strike|hero|curly|two-segment|family-of-four|green-plumage|zero|baile|average|50|male)$/i, "")
+        .replace(/-/g, " ")
+        .trim();
+    }
+
+    async function fetchPokemonData(query) {
+      const clean = String(query).trim().toLowerCase().replace(/^#0+/, "");
+      if (!clean) throw new Error("Empty query");
+
+      if (pokemonCache.has(clean)) {
+        return pokemonCache.get(clean);
+      }
+
+      const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${encodeURIComponent(clean)}`);
+      if (!res.ok) throw new Error("Species not found");
+      const data = await res.json();
+
+      if (pokemonCache.has(String(data.id))) {
+        return pokemonCache.get(String(data.id));
+      }
+
+      let displayName = cleanSpeciesName(data.name);
+      let flavor = "Telemetry scan complete. No additional field notes archived.";
+
+      try {
+        const specRes = await fetch(data.species.url);
+        if (specRes.ok) {
+          const specData = await specRes.json();
+          const enName = specData.names?.find((n) => n.language.name === "en");
+          if (enName) displayName = enName.name;
+          const enEntries = specData.flavor_text_entries?.filter((f) => f.language.name === "en") || [];
+          if (enEntries.length > 0) {
+            flavor = enEntries[enEntries.length - 1].flavor_text.replace(/[
+
+]+/g, " ").trim();
+          }
+        }
+      } catch {
+        // Keep clean fallback
+      }
+
+      const artworkUrl =
+        data.sprites?.other?.["official-artwork"]?.front_default ||
+        data.sprites?.front_default ||
+        `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${data.id}.png`;
+
+      const primaryAbilityObj = data.abilities?.find((a) => !a.is_hidden) || data.abilities?.[0];
+      const ability = primaryAbilityObj
+        ? primaryAbilityObj.ability.name.replace(/-/g, " ").replace(/\w/g, (c) => c.toUpperCase())
+        : "Unknown";
+
+      const formatted = {
+        id: data.id,
+        formattedId: `#${String(data.id).padStart(4, "0")}`,
+        name: displayName,
+        types: data.types.map((t) => t.type.name),
+        height: `${(data.height / 10).toFixed(1)} m`,
+        weight: `${(data.weight / 10).toFixed(1)} kg`,
+        ability,
+        flavor,
+        artworkUrl,
+        stats: data.stats.map((s) => ({
+          key: s.stat.name,
+          value: s.base_stat
+        })),
+        bst: data.stats.reduce((sum, s) => sum + s.base_stat, 0)
+      };
+
+      pokemonCache.set(String(data.id), formatted);
+      pokemonCache.set(data.name.toLowerCase(), formatted);
+      pokemonCache.set(clean, formatted);
+      return formatted;
+    }
+
+    function preloadImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    /* =========================================================================
+       MOORE BOUNDARY CONTOUR TRACING & 3-LAYER SUBTLE LEVEL-1 AURA ENGINE
+       ========================================================================= */
+    function computeSilhouetteContour(id, img) {
+      if (contourCache.has(id)) return contourCache.get(id);
+
+      const size = 160;
+      const off = document.createElement("canvas");
+      off.width = size;
+      off.height = size;
+      const ctx = off.getContext("2d", { willReadFrequently: true });
+      ctx.clearRect(0, 0, size, size);
+      ctx.drawImage(img, 8, 8, size - 16, size - 16);
+
+      const imgData = ctx.getImageData(0, 0, size, size).data;
+      const alphaAt = (x, y) => {
+        if (x < 0 || y < 0 || x >= size || y >= size) return 0;
+        return imgData[(y * size + x) * 4 + 3] > 36 ? 1 : 0;
+      };
+
+      // Find first solid pixel
+      let startX = -1;
+      let startY = -1;
+      outer: for (let y = 1; y < size - 1; y++) {
+        for (let x = 1; x < size - 1; x++) {
+          if (alphaAt(x, y) === 1) {
+            startX = x;
+            startY = y;
+            break outer;
+          }
+        }
+      }
+
+      const points = [];
+      if (startX !== -1) {
+        // 8-connected Moore Neighborhood tracing
+        const dirs = [
+          [0, -1], [1, -1], [1, 0], [1, 1],
+          [0, 1], [-1, 1], [-1, 0], [-1, -1]
+        ];
+        let cx = startX;
+        let cy = startY;
+        let backDir = 6; // West
+        let steps = 0;
+        const maxSteps = 2400;
+
+        while (steps < maxSteps) {
+          points.push({ x: cx / size, y: cy / size });
+          let found = false;
+          for (let i = 0; i < 8; i++) {
+            const idx = (backDir + 1 + i) % 8;
+            const nx = cx + dirs[idx][0];
+            const ny = cy + dirs[idx][1];
+            if (alphaAt(nx, ny) === 1) {
+              cx = nx;
+              cy = ny;
+              backDir = (idx + 4) % 8;
+              found = true;
+              break;
+            }
+          }
+          steps++;
+          if (!found || (cx === startX && cy === startY && steps > 12)) break;
+        }
+      }
+
+      // Downsample evenly to ~130 smooth contour vertices
+      const sampled = [];
+      const stride = Math.max(1, Math.floor(points.length / 130));
+      for (let i = 0; i < points.length; i += stride) {
+        sampled.push(points[i]);
+      }
+
+      contourCache.set(id, sampled);
+      return sampled;
+    }
+
+    class AuraRenderer {
+      constructor() {
+        this.backCanvas = document.getElementById("canvas-back");
+        this.silCanvas = document.getElementById("canvas-silhouette");
+        this.frontCanvas = document.getElementById("canvas-front");
+
+        this.backCtx = this.backCanvas.getContext("2d");
+        this.silCtx = this.silCanvas.getContext("2d");
+        this.frontCtx = this.frontCanvas.getContext("2d");
+
+        this.mode = "flow"; // "flow" | "calm"
+        this.surging = false;
+        this.alphaMultiplier = 1;
+        this.contour = [];
+        this.profile = ELEMENTAL_PROFILES.fire;
+        this.currentRgb = hexToRgb(this.profile.primary);
+        this.targetRgb = { ...this.currentRgb };
+        this.rimRgb = hexToRgb(this.profile.rim);
+
+        this.backStars = Array.from({ length: 10 }, () => this.makeStar(true));
+        this.frontStars = Array.from({ length: 18 }, () => this.makeStar(false));
+
+        this.resize();
+        window.addEventListener("resize", () => this.resize());
+        this.loop = this.loop.bind(this);
+        requestAnimationFrame(this.loop);
+      }
+
+      makeStar(isBack) {
+        return {
+          x: 0.14 + Math.random() * 0.72,
+          y: 0.12 + Math.random() * 0.74,
+          size: isBack ? 2 + Math.random() * 2.5 : 2.5 + Math.random() * 3.0,
+          speedY: (0.0004 + Math.random() * 0.0007) * (isBack ? 0.6 : 1),
+          phase: Math.random() * Math.PI * 2
+        };
+      }
+
+      resize() {
+        const stage = document.getElementById("aura-stage");
+        if (!stage) return;
+        const rect = stage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        [this.backCanvas, this.silCanvas, this.frontCanvas].forEach((c) => {
+          c.width = Math.max(1, Math.floor(rect.width * dpr));
+          c.height = Math.max(1, Math.floor(rect.height * dpr));
+        });
+        this.w = rect.width;
+        this.h = rect.height;
+        this.dpr = dpr;
+      }
+
+      setPokemon(contour, primaryType) {
+        this.contour = contour;
+        this.profile = ELEMENTAL_PROFILES[primaryType] || ELEMENTAL_PROFILES.normal;
+        this.targetRgb = hexToRgb(this.profile.primary);
+        this.rimRgb = hexToRgb(this.profile.rim);
+      }
+
+      setFadeAlpha(val) {
+        this.alphaMultiplier = val;
+        this.backCanvas.style.opacity = val;
+        this.silCanvas.style.opacity = val;
+        this.frontCanvas.style.opacity = val;
+      }
+
+      drawDiamondStar(ctx, x, y, r, colorStr) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = colorStr;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, r);
+        ctx.quadraticCurveTo(0, 0, -r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      loop(now) {
+        const t = now * 0.001;
+        const speedScale = this.mode === "calm" ? 0.42 : (this.surging ? 1.55 : 1.0);
+
+        // Smoothly interpolate ambient RGB
+        this.currentRgb.r += (this.targetRgb.r - this.currentRgb.r) * 0.08;
+        this.currentRgb.g += (this.targetRgb.g - this.currentRgb.g) * 0.08;
+        this.currentRgb.b += (this.targetRgb.b - this.currentRgb.b) * 0.08;
+
+        const r = Math.round(this.currentRgb.r);
+        const g = Math.round(this.currentRgb.g);
+        const b = Math.round(this.currentRgb.b);
+
+        const heroCard = document.getElementById("hero-card");
+        if (heroCard) {
+          heroCard.style.setProperty("--ambient-rgb", `rgba(${r}, ${g}, ${b}, 0.24)`);
+        }
+
+        const w = this.w;
+        const h = this.h;
+        const dpr = this.dpr;
+
+        // 1. BACK CANVAS: Soft Radial Glow + Back Z-Depth 4-Point Stars
+        const bCtx = this.backCtx;
+        bCtx.save();
+        bCtx.scale(dpr, dpr);
+        bCtx.clearRect(0, 0, w, h);
+
+        const grad = bCtx.createRadialGradient(w * 0.5, h * 0.48, 12, w * 0.5, h * 0.48, 138);
+        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${this.surging ? 0.34 : 0.22})`);
+        grad.addColorStop(0.65, `rgba(${r}, ${g}, ${b}, 0.07)`);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        bCtx.fillStyle = grad;
+        bCtx.fillRect(0, 0, w, h);
+
+        this.backStars.forEach((s) => {
+          s.y -= s.speedY * speedScale;
+          if (s.y < 0.1) s.y = 0.88;
+          const twinkle = 0.25 + 0.35 * Math.sin(t * 2.1 * speedScale + s.phase);
+          this.drawDiamondStar(bCtx, s.x * w, s.y * h, s.size, `rgba(${this.rimRgb.r}, ${this.rimRgb.g}, ${this.rimRgb.b}, ${twinkle})`);
+        });
+        bCtx.restore();
+
+        // 2. SILHOUETTE CANVAS: Subtle Level-1 Perimeter Shimmer & Type-Tuned Wisps
+        const sCtx = this.silCtx;
+        sCtx.save();
+        sCtx.scale(dpr, dpr);
+        sCtx.clearRect(0, 0, w, h);
+
+        if (this.contour.length > 6) {
+          const artBox = 224;
+          const ox = (w - artBox) * 0.5;
+          const oy = (h - artBox) * 0.5 + (this.surging ? -8 : 0);
+          const cx = w * 0.5;
+          const cy = h * 0.5 + (this.surging ? -8 : 0);
+
+          const baseOpacity = this.surging ? 0.42 : 0.32;
+          sCtx.beginPath();
+
+          this.contour.forEach((pt, idx) => {
+            const px = ox + pt.x * artBox;
+            const py = oy + pt.y * artBox;
+            const dx = px - cx;
+            const dy = py - cy;
+            const dist = Math.hypot(dx, dy) || 1;
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            // Subtle 1.5px - 3.5px contour wave
+            const wave = Math.sin(idx * 0.35 - t * 3.2 * speedScale) * 1.1 + 2.3;
+            const wx = px + nx * wave;
+            const wy = py + ny * wave;
+
+            if (idx === 0) sCtx.moveTo(wx, wy);
+            else sCtx.lineTo(wx, wy);
+          });
+
+          sCtx.closePath();
+          sCtx.strokeStyle = `rgba(${this.rimRgb.r}, ${this.rimRgb.g}, ${this.rimRgb.b}, ${baseOpacity})`;
+          sCtx.lineWidth = this.surging ? 2.4 : 1.75;
+          sCtx.shadowColor = `rgba(${r}, ${g}, ${b}, 0.55)`;
+          sCtx.shadowBlur = 8;
+          sCtx.stroke();
+
+          // Type-Tuned Short Wisps (6px - 14px)
+          const wispStride = Math.max(8, Math.floor(this.contour.length / 14));
+          for (let i = 0; i < this.contour.length; i += wispStride) {
+            const pt = this.contour[i];
+            const px = ox + pt.x * artBox;
+            const py = oy + pt.y * artBox;
+            const dx = px - cx;
+            const dy = py - cy;
+            const dist = Math.hypot(dx, dy) || 1;
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            const pulse = 0.5 + 0.5 * Math.sin(t * 2.8 * speedScale + i);
+            const len = (6 + pulse * 8) * (this.surging ? 1.25 : 1);
+
+            sCtx.beginPath();
+            sCtx.moveTo(px + nx * 2, py + ny * 2);
+
+            if (this.profile.physics === "flame") {
+              sCtx.quadraticCurveTo(
+                px + nx * (len * 0.5) + Math.sin(t * 5 + i) * 3,
+                py + ny * (len * 0.5) - len * 0.4,
+                px + nx * len,
+                py + ny * len - len * 0.65
+              );
+            } else if (this.profile.physics === "arc") {
+              const midX = px + nx * (len * 0.5) + (i % 2 === 0 ? 3.5 : -3.5);
+              const midY = py + ny * (len * 0.5) + (i % 2 === 0 ? -3.5 : 3.5);
+              sCtx.lineTo(midX, midY);
+              sCtx.lineTo(px + nx * len, py + ny * len);
+            } else if (this.profile.physics === "tendril") {
+              sCtx.bezierCurveTo(
+                px + nx * len * 0.4 - ny * 4,
+                py + ny * len * 0.4 + nx * 4,
+                px + nx * len * 0.8 + ny * 4,
+                py + ny * len * 0.8 - nx * 4,
+                px + nx * len,
+                py + ny * len
+              );
+            } else if (this.profile.physics === "ripple") {
+              sCtx.arc(px + nx * 4, py + ny * 4, 2.5 + pulse * 3, 0, Math.PI * 1.4);
+            } else {
+              // organic
+              sCtx.lineTo(px + nx * len, py + ny * len);
+            }
+
+            sCtx.strokeStyle = `rgba(${this.rimRgb.r}, ${this.rimRgb.g}, ${this.rimRgb.b}, ${0.22 + pulse * 0.16})`;
+            sCtx.lineWidth = 1.3;
+            sCtx.stroke();
+          }
+        }
+        sCtx.restore();
+
+        // 3. FRONT CANVAS (mix-blend-mode: screen): 18 Small 4-Point Concave Diamond Sparkles
+        const fCtx = this.frontCtx;
+        fCtx.save();
+        fCtx.scale(dpr, dpr);
+        fCtx.clearRect(0, 0, w, h);
+
+        this.frontStars.forEach((s) => {
+          s.y -= s.speedY * speedScale;
+          if (s.y < 0.08) s.y = 0.9;
+          const twinkle = 0.28 + 0.52 * (0.5 + 0.5 * Math.sin(t * 2.6 * speedScale + s.phase));
+          this.drawDiamondStar(
+            fCtx,
+            s.x * w,
+            s.y * h,
+            s.size,
+            `rgba(${this.rimRgb.r}, ${this.rimRgb.g}, ${this.rimRgb.b}, ${twinkle})`
+          );
+        });
+        fCtx.restore();
+
+        requestAnimationFrame(this.loop);
+      }
+    }
+
+    const auraEngine = new AuraRenderer();
+
+    /* =========================================================================
+       TAB 1: SCANNER CONTROLLER & SYNCHRONIZED ATOMIC TRANSITIONS
+       ========================================================================= */
+    let currentPokemon = null;
+    let isTransitioning = false;
+
+    const STAT_LABELS = {
+      hp: "HP",
+      attack: "ATK",
+      defense: "DEF",
+      "special-attack": "SP. ATK",
+      "special-defense": "SP. DEF",
+      speed: "SPEED"
+    };
+
+    function renderStatBars(stats) {
+      const container = document.getElementById("stat-list");
+      container.innerHTML = "";
+      stats.forEach((st) => {
+        const pct = Math.min(100, Math.round((st.value / 255) * 100));
+        const row = document.createElement("div");
+        row.className = "stat-row";
+        row.innerHTML = `
+          <span class="stat-name">${STAT_LABELS[st.key] || st.key.toUpperCase()}</span>
+          <span class="stat-num">${st.value}</span>
+          <div class="stat-track">
+            <div class="stat-fill" style="width: 0%"></div>
+          </div>
+        `;
+        container.appendChild(row);
+        requestAnimationFrame(() => {
+          row.querySelector(".stat-fill").style.width = `${pct}%`;
+        });
+      });
+    }
+
+    async function loadScannerPokemon(query, playAudioTap = false) {
+      if (isTransitioning) return;
+      if (playAudioTap) sound.playTap();
+
+      const errorBanner = document.getElementById("scanner-error");
+      errorBanner.classList.remove("visible");
+
+      try {
+        isTransitioning = true;
+        // 1. Fetch & preload image + compute silhouette contour offscreen BEFORE visual transition
+        const poke = await fetchPokemonData(query);
+        const preloadedImg = await preloadImage(poke.artworkUrl);
+        const contour = computeSilhouetteContour(poke.id, preloadedImg);
+
+        const slot = document.getElementById("artwork-slot");
+        const isInitial = !currentPokemon;
+
+        if (!isInitial) {
+          // 2. Fade out artwork slot and aura canvas alpha together over 180ms
+          slot.classList.add("switching-out");
+          auraEngine.setFadeAlpha(0);
+          await new Promise((r) => setTimeout(r, 185));
+        }
+
+        // 3. Atomic Swap at midpoint
+        currentPokemon = poke;
+        const primaryType = poke.types[0] || "normal";
+        const profile = ELEMENTAL_PROFILES[primaryType] || ELEMENTAL_PROFILES.normal;
+
+        document.documentElement.style.setProperty("--type-primary", profile.primary);
+        document.documentElement.style.setProperty("--type-rim", profile.rim);
+
+        document.getElementById("dex-id").textContent = poke.formattedId;
+        document.getElementById("species-name").textContent = poke.name;
+        document.getElementById("flavor-text").textContent = poke.flavor;
+        document.getElementById("metric-height").textContent = poke.height;
+        document.getElementById("metric-weight").textContent = poke.weight;
+        document.getElementById("metric-ability").textContent = poke.ability;
+        document.getElementById("bst-badge").textContent = `BST ${poke.bst}`;
+
+        const typePills = document.getElementById("type-pills");
+        typePills.innerHTML = poke.types
+          .map((t) => {
+            const p = ELEMENTAL_PROFILES[t] || ELEMENTAL_PROFILES.normal;
+            return `<span class="type-badge" style="background:${p.primary};">${t}</span>`;
+          })
+          .join("");
+
+        document.getElementById("hero-artwork").src = poke.artworkUrl;
+        auraEngine.setPokemon(contour, primaryType);
+        renderStatBars(poke.stats);
+
+        // Update quick pill highlight
+        document.querySelectorAll(".quick-pill").forEach((pill) => {
+          pill.classList.toggle("active", pill.dataset.query.toLowerCase() === poke.name.toLowerCase());
+        });
+
+        // 4. Fade both in together over 260ms
+        requestAnimationFrame(() => {
+          slot.classList.remove("switching-out");
+          auraEngine.setFadeAlpha(1);
+        });
+        await new Promise((r) => setTimeout(r, 260));
+      } catch (err) {
+        document.getElementById("scanner-error-text").textContent =
+          `Could not locate "${query}" in the National Pokédex (valid: #1–1025 or name).`;
+        errorBanner.classList.add("visible");
+      } finally {
+        isTransitioning = false;
+      }
+    }
+
+    /* =========================================================================
+       TAB 2: LEARN (DUOLINGO-STYLE TRAINER ACADEMY)
+       ========================================================================= */
+    const quizState = {
+      curriculum: "guided", // "guided" (1-151, +10XP) | "national" (1-1025, +20XP)
+      inputMode: "choice",  // "choice" | "type"
+      step: 0,              // 0..4
+      hearts: 3,
+      correctCount: 0,
+      sessionXp: 0,
+      locked: false,
+      questions: []
+    };
+
+    function normalizeGuess(str) {
+      return str
+        .toLowerCase()
+        .replace(/♀/g, "f")
+        .replace(/♂/g, "m")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function pickRandomIds(maxId, count, excludeSet = new Set()) {
+      const ids = [];
+      while (ids.length < count) {
+        const candidate = Math.floor(Math.random() * maxId) + 1;
+        if (!excludeSet.has(candidate)) {
+          excludeSet.add(candidate);
+          ids.push(candidate);
+        }
+      }
+      return ids;
+    }
+
+    async function buildLessonQuestions() {
+      const maxId = quizState.curriculum === "guided" ? 151 : 1025;
+      const usedTargets = new Set();
+      const targetIds = pickRandomIds(maxId, 5, usedTargets);
+      const questions = [];
+
+      for (const targetId of targetIds) {
+        const targetPoke = await fetchPokemonData(targetId);
+        preloadImage(targetPoke.artworkUrl).catch(() => {});
+
+        const distractorExclude = new Set([targetId]);
+        const distractorIds = pickRandomIds(maxId, 3, distractorExclude);
+        const distractors = await Promise.all(distractorIds.map((id) => fetchPokemonData(id)));
+
+        const options = [targetPoke, ...distractors]
+          .map((p) => p.name)
+          .sort(() => Math.random() - 0.5);
+
+        questions.push({
+          target: targetPoke,
+          options
+        });
+      }
+      return questions;
+    }
+
+    function renderLessonHud() {
+      const stageLabels = [
+        "Stage 1 • Full Recon",
+        "Stage 2 • Field Scan",
+        "Stage 3 • Type & Mass Hint",
+        "Stage 4 • Rim Silhouette",
+        "Stage 5 • Boss Silhouette"
+      ];
+
+      document.getElementById("question-counter").textContent =
+        `Question ${quizState.step + 1} of 5 • ${stageLabels[quizState.step]}`;
+
+      const heartsEl = document.getElementById("hearts-box");
+      heartsEl.innerHTML = [0, 1, 2]
+        .map((i) => `<span class="${i >= quizState.hearts ? "heart-lost" : ""}">❤️</span>`)
+        .join("");
+
+      const bars = document.querySelectorAll("#step-bars .step-seg");
+      bars.forEach((bar, idx) => {
+        bar.className = "step-seg";
+        if (idx < quizState.step) bar.classList.add("done");
+        else if (idx === quizState.step) bar.classList.add("current");
+      });
+    }
+
+    function renderCurrentQuestion() {
+      const q = quizState.questions[quizState.step];
+      if (!q) return;
+
+      quizState.locked = false;
+      renderLessonHud();
+
+      const spriteEl = document.getElementById("quiz-sprite");
+      spriteEl.className = "quiz-sprite";
+      spriteEl.src = q.target.artworkUrl;
+
+      const hintWrap = document.getElementById("quiz-hint-wrap");
+      hintWrap.innerHTML = "";
+
+      // 5-Stage Progressive Difficulty Ramp
+      if (quizState.step === 2) {
+        // Q3: Full-color + glowing cyan Hint Pill (Types + Weight)
+        hintWrap.innerHTML = `<div class="hint-pill">💡 ${q.target.types.join(" / ").toUpperCase()} • ${q.target.weight}</div>`;
+      } else if (quizState.step === 3) {
+        // Q4: Dark silhouette with cyan rim glow + Elemental Type Hint Pill
+        spriteEl.classList.add("silhouette-rim");
+        hintWrap.innerHTML = `<div class="hint-pill">🔍 TYPE HINT: ${q.target.types.join(" / ").toUpperCase()}</div>`;
+      } else if (quizState.step === 4) {
+        // Q5: Pure dark silhouette + BOSS ROUND badge
+        spriteEl.classList.add("silhouette-pure");
+        hintWrap.innerHTML = `<div class="hint-pill boss">🔥 BOSS ROUND • NO HINTS</div>`;
+      }
+
+      // Render Options or Type Input
+      const choiceBox = document.getElementById("choice-container");
+      const typeBox = document.getElementById("type-container");
+
+      if (quizState.inputMode === "choice") {
+        choiceBox.style.display = "grid";
+        typeBox.style.display = "none";
+        choiceBox.innerHTML = q.options
+          .map((opt) => `<button class="option-btn" data-answer="${opt}">${opt}</button>`)
+          .join("");
+
+        choiceBox.querySelectorAll(".option-btn").forEach((btn) => {
+          btn.addEventListener("click", () => handleQuizSubmit(btn.dataset.answer, btn));
+        });
+      } else {
+        choiceBox.style.display = "none";
+        typeBox.style.display = "flex";
+        const inp = document.getElementById("type-answer-input");
+        inp.value = "";
+        inp.disabled = false;
+        document.getElementById("check-type-btn").disabled = false;
+        setTimeout(() => inp.focus(), 60);
+      }
+    }
+
+    function handleQuizSubmit(guess, clickedBtn = null) {
+      if (quizState.locked) return;
+      quizState.locked = true;
+
+      const q = quizState.questions[quizState.step];
+      const isCorrect = normalizeGuess(guess) === normalizeGuess(q.target.name);
+      const xpPerRight = quizState.curriculum === "guided" ? 10 : 20;
+
+      // Reveal full-color sprite smoothly
+      const spriteEl = document.getElementById("quiz-sprite");
+      spriteEl.classList.remove("silhouette-rim", "silhouette-pure");
+
+      // Lock all inputs
+      document.querySelectorAll(".option-btn").forEach((b) => {
+        b.disabled = true;
+        if (normalizeGuess(b.dataset.answer) === normalizeGuess(q.target.name)) {
+          b.classList.add("selected-correct");
+        }
+      });
+      document.getElementById("type-answer-input").disabled = true;
+      document.getElementById("check-type-btn").disabled = true;
+
+      const drawer = document.getElementById("validation-drawer");
+      const icon = document.getElementById("drawer-icon");
+      const heading = document.getElementById("drawer-heading");
+      const sub = document.getElementById("drawer-sub");
+      const contBtn = document.getElementById("drawer-continue-btn");
+
+      drawer.classList.remove("correct", "wrong");
+
+      if (isCorrect) {
+        sound.playCorrect();
+        quizState.correctCount += 1;
+        quizState.sessionXp += xpPerRight;
+        const updated = LeaderboardService.addXp(xpPerRight);
+        syncHudDisplay(updated);
+
+        drawer.classList.add("correct");
+        icon.textContent = "✓";
+        heading.textContent = `Correct! +${xpPerRight} XP`;
+        sub.textContent = `Specimen ${q.target.formattedId} ${q.target.name} verified.`;
+        contBtn.className = "btn-3d btn-green";
+        contBtn.textContent = "CONTINUE";
+      } else {
+        sound.playWrong();
+        if (clickedBtn) clickedBtn.classList.add("selected-wrong");
+        quizState.hearts = Math.max(0, quizState.hearts - 1);
+        renderLessonHud();
+
+        drawer.classList.add("wrong");
+        icon.textContent = "✕";
+        heading.textContent = `Correct answer: ${q.target.name}`;
+        sub.textContent = quizState.hearts === 0 ? "Out of hearts! Review telemetry and retry." : "1 heart lost — stay sharp!";
+        contBtn.className = "btn-3d btn-coral";
+        contBtn.textContent = "GOT IT";
+      }
+
+      drawer.classList.add("open");
+    }
+
+    function advanceQuizStep() {
+      sound.playTap();
+      const drawer = document.getElementById("validation-drawer");
+      drawer.classList.remove("open");
+
+      if (quizState.hearts <= 0) {
+        showLessonSummary(false);
+        return;
+      }
+
+      if (quizState.step >= 4) {
+        // Mark all 5 bars complete
+        document.querySelectorAll("#step-bars .step-seg").forEach((b) => (b.className = "step-seg done"));
+        showLessonSummary(true);
+        return;
+      }
+
+      quizState.step += 1;
+      renderCurrentQuestion();
+    }
+
+    function showLessonSummary(completed) {
+      document.getElementById("quiz-active-view").style.display = "none";
+      const summary = document.getElementById("quiz-summary-view");
+      summary.classList.add("active");
+
+      const profile = LeaderboardService.loadProfile();
+      document.getElementById("sum-accuracy").textContent = `${quizState.correctCount}/5`;
+      document.getElementById("sum-xp").textContent = `+${quizState.sessionXp} XP`;
+      document.getElementById("sum-streak").textContent = `🔥 ${profile.streak}`;
+
+      if (completed) {
+        sound.playFanfare();
+        launchConfetti();
+        document.getElementById("summary-icon").textContent = "🏆";
+        document.getElementById("summary-title").textContent = "LESSON COMPLETE!";
+        document.getElementById("summary-desc").textContent =
+          "Outstanding field identification work, Trainer. Your telemetry logs and league XP have been updated.";
+      } else {
+        document.getElementById("summary-icon").textContent = "💔";
+        document.getElementById("summary-title").textContent = "OUT OF HEARTS";
+        document.getElementById("summary-desc").textContent =
+          "Every field researcher misses a silhouette now and then. Recharge your scanner and try again!";
+      }
+    }
+
+    async function startNewLesson() {
+      document.getElementById("validation-drawer").classList.remove("open");
+      document.getElementById("quiz-summary-view").classList.remove("active");
+      document.getElementById("quiz-active-view").style.display = "block";
+      document.getElementById("choice-container").innerHTML =
+        `<div style="grid-column: span 2; color: var(--text-secondary); padding: 20px;">Calibrating field silhouettes...</div>`;
+
+      quizState.step = 0;
+      quizState.hearts = 3;
+      quizState.correctCount = 0;
+      quizState.sessionXp = 0;
+      quizState.locked = true;
+
+      quizState.questions = await buildLessonQuestions();
+      renderCurrentQuestion();
+    }
+
+    /* Confetti Celebration Effect */
+    function launchConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ["#00E5FF", "#58CC02", "#FFD166", "#FF6B35", "#F72585"];
+      const pieces = Array.from({ length: 95 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.4,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: 2.5 + Math.random() * 3.8,
+        vx: -1.8 + Math.random() * 3.6,
+        rot: Math.random() * Math.PI * 2,
+        vRot: -0.12 + Math.random() * 0.24
+      }));
+
+      let frame = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 165) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    /* =========================================================================
+       TAB 3: LEADERBOARD CONTROLLER
+       ========================================================================= */
+    let leaderboardPeriod = "weekly";
+
+    function spriteThumbUrl(id) {
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+    }
+
+    function renderStarterPicker() {
+      const profile = LeaderboardService.loadProfile();
+      const picker = document.getElementById("starter-picker");
+      picker.innerHTML = STARTER_AVATARS.map(
+        (s) => `
+          <button type="button" class="starter-opt ${s.id === profile.avatarId ? "selected" : ""}" data-avatar="${s.id}" title="${s.name}">
+            <img src="${spriteThumbUrl(s.id)}" alt="${s.name}" />
+          </button>
+        `
+      ).join("");
+
+      picker.querySelectorAll(".starter-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sound.playTap();
+          picker.querySelectorAll(".starter-opt").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+        });
+      });
+    }
+
+    function renderLeaderboard() {
+      const profile = LeaderboardService.loadProfile();
+      document.getElementById("trainer-name-input").value = profile.name;
+      document.getElementById("profile-xp-summary").textContent =
+        `Weekly: ${profile.weeklyXp} XP • All-Time: ${profile.overallXp} XP`;
+
+      const standings = LeaderboardService.getStandings(leaderboardPeriod);
+      const top3 = standings.slice(0, 3);
+      const rest = standings.slice(3);
+
+      const podiumGrid = document.getElementById("podium-grid");
+      const medals = ["🥇 #1 CHAMPION", "🥈 #2 ELITE", "🥉 #3 ACE"];
+      podiumGrid.innerHTML = top3
+        .map(
+          (entry, idx) => `
+            <div class="podium-card rank-${idx + 1}" style="${entry.isUser ? "box-shadow: 0 0 0 2px var(--accent-cyan);" : ""}">
+              <div class="podium-medal">${medals[idx]}</div>
+              <img class="podium-avatar" src="${spriteThumbUrl(entry.avatarId)}" alt="${entry.name}" />
+              <div class="podium-name">${entry.name} ${entry.isUser ? "(You)" : ""}</div>
+              <div class="podium-xp">${entry.xp.toLocaleString()} XP • 🔥 ${entry.streak}</div>
+            </div>
+          `
+        )
+        .join("");
+
+      const rankList = document.getElementById("rank-list");
+      rankList.innerHTML = rest
+        .map(
+          (entry, idx) => `
+            <div class="rank-row ${entry.isUser ? "is-user" : ""}">
+              <div class="rank-left">
+                <span class="rank-pos">#${idx + 4}</span>
+                <img class="rank-avatar" src="${spriteThumbUrl(entry.avatarId)}" alt="${entry.name}" />
+                <span class="rank-trainer">${entry.name} ${entry.isUser ? "(You)" : ""}</span>
+              </div>
+              <div class="rank-right">
+                <span style="color: var(--streak-gold);">🔥 ${entry.streak}</span>
+                <span style="color: var(--accent-cyan);">${entry.xp.toLocaleString()} XP</span>
+              </div>
+            </div>
+          `
+        )
+        .join("");
+    }
+
+    function syncHudDisplay(profile = LeaderboardService.loadProfile()) {
+      document.getElementById("hud-streak-val").textContent = profile.streak;
+      document.getElementById("hud-xp-val").textContent = profile.overallXp.toLocaleString();
+    }
+
+    /* =========================================================================
+       EVENT WIRING & INITIALIZATION
+       ========================================================================= */
+    document.addEventListener("DOMContentLoaded", () => {
+      // Sync initial HUD & Mute Icon
+      syncHudDisplay();
+      document.getElementById("mute-toggle").textContent = sound.muted ? "🔇" : "🔊";
+
+      // Mute toggle
+      document.getElementById("mute-toggle").addEventListener("click", () => {
+        const isMuted = sound.toggleMute();
+        document.getElementById("mute-toggle").textContent = isMuted ? "🔇" : "🔊";
+        if (!isMuted) sound.playTap();
+      });
+
+      // Top Tab Switcher
+      document.querySelectorAll(".nav-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          sound.playTap();
+          const target = tab.dataset.tab;
+          document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          document.getElementById(`tab-${target}`).classList.add("active");
+
+          if (target === "learn" && quizState.questions.length === 0) {
+            startNewLesson();
+          } else if (target === "leaderboard") {
+            renderStarterPicker();
+            renderLeaderboard();
+          }
+        });
+      });
+
+      // Scanner Search & Quick Pills
+      const scanInput = document.getElementById("scan-input");
+      document.getElementById("scan-btn").addEventListener("click", () => {
+        if (scanInput.value.trim()) loadScannerPokemon(scanInput.value, true);
+      });
+
+      scanInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && scanInput.value.trim()) {
+          loadScannerPokemon(scanInput.value, true);
+        }
+      });
+
+      document.getElementById("random-btn").addEventListener("click", () => {
+        const randId = Math.floor(Math.random() * 1025) + 1;
+        scanInput.value = "";
+        loadScannerPokemon(randId, true);
+      });
+
+      document.querySelectorAll(".quick-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          scanInput.value = "";
+          loadScannerPokemon(pill.dataset.query, true);
+        });
+      });
+
+      document.getElementById("dismiss-error").addEventListener("click", () => {
+        sound.playTap();
+        document.getElementById("scanner-error").classList.remove("visible");
+      });
+
+      // Hero Card Controls: Aura Flow/Calm + Cry + Press-and-Hold Surge
+      const auraModeBtn = document.getElementById("aura-mode-btn");
+      auraModeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        sound.playTap();
+        auraEngine.mode = auraEngine.mode === "flow" ? "calm" : "flow";
+        auraModeBtn.textContent = `AURA: ${auraEngine.mode.toUpperCase()}`;
+      });
+
+      document.getElementById("cry-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (currentPokemon) sound.playCry(currentPokemon.id);
+      });
+
+      const heroCard = document.getElementById("hero-card");
+      let surgeTimer = null;
+
+      const startSurge = (e) => {
+        if (e.target.closest("button")) return;
+        surgeTimer = setTimeout(() => {
+          heroCard.classList.add("surging");
+          auraEngine.surging = true;
+          sound.playShimmer();
+        }, 120);
+      };
+
+      const endSurge = () => {
+        clearTimeout(surgeTimer);
+        heroCard.classList.remove("surging");
+        auraEngine.surging = false;
+      };
+
+      heroCard.addEventListener("pointerdown", startSurge);
+      heroCard.addEventListener("pointerup", endSurge);
+      heroCard.addEventListener("pointerleave", endSurge);
+      heroCard.addEventListener("pointercancel", endSurge);
+
+      // Learn Tab Controls
+      document.querySelectorAll("#curriculum-toggle .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (btn.classList.contains("active")) return;
+          sound.playTap();
+          document.querySelectorAll("#curriculum-toggle .seg-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          quizState.curriculum = btn.dataset.curr;
+          startNewLesson();
+        });
+      });
+
+      document.querySelectorAll("#input-mode-toggle .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (btn.classList.contains("active")) return;
+          sound.playTap();
+          document.querySelectorAll("#input-mode-toggle .seg-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          quizState.inputMode = btn.dataset.mode;
+          if (!quizState.locked && quizState.questions.length > 0) {
+            renderCurrentQuestion();
+          }
+        });
+      });
+
+      document.getElementById("check-type-btn").addEventListener("click", () => {
+        const val = document.getElementById("type-answer-input").value.trim();
+        if (val) handleQuizSubmit(val);
+      });
+
+      document.getElementById("type-answer-input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          const val = e.target.value.trim();
+          if (val) handleQuizSubmit(val);
+        }
+      });
+
+      document.getElementById("drawer-continue-btn").addEventListener("click", advanceQuizStep);
+      document.getElementById("restart-lesson-btn").addEventListener("click", () => {
+        sound.playTap();
+        startNewLesson();
+      });
+
+      // Leaderboard Tab Controls
+      document.getElementById("save-profile-btn").addEventListener("click", () => {
+        sound.playTap();
+        const profile = LeaderboardService.loadProfile();
+        const newName = document.getElementById("trainer-name-input").value.trim() || "Trainer Ash";
+        const selectedAvatar = document.querySelector("#starter-picker .starter-opt.selected");
+        profile.name = newName;
+        if (selectedAvatar) profile.avatarId = Number(selectedAvatar.dataset.avatar);
+        LeaderboardService.saveProfile(profile);
+        renderLeaderboard();
+      });
+
+      document.querySelectorAll("#timeframe-toggle .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sound.playTap();
+          document.querySelectorAll("#timeframe-toggle .seg-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          leaderboardPeriod = btn.dataset.period;
+          renderLeaderboard();
+        });
+      });
+
+      // Boot Scanner with Charizard (#0006)
+      loadScannerPokemon("charizard", false);
+    });
+  </script>
+</body>
+</html>
